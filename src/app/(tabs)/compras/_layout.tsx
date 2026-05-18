@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
 
 export default function ComprasLayout() {
-  return <Stack />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

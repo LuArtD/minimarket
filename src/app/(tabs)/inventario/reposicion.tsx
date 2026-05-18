@@ -9,6 +9,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { SafeScreen } from '@/components/SafeScreen';
 
 export default function ReposicionScreen() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function ReposicionScreen() {
   if (error) return <Text style={{ padding: 16, color: 'red' }}>{error}</Text>;
 
   return (
-    <View style={{ flex: 1, padding: 16 }}>
+    <SafeScreen style={{ flex: 1, padding: 16 }}>
       <TextInput
         placeholder="Buscar producto o categoría..."
         value={busqueda}
@@ -75,6 +76,6 @@ export default function ReposicionScreen() {
           </TouchableOpacity>
         )}
       />
-    </View>
+    </SafeScreen>
   );
 }

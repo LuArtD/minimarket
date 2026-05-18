@@ -9,6 +9,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { SafeScreen } from '@/components/SafeScreen';
 
 export default function ComprasScreen() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function ComprasScreen() {
   if (error) return <Text style={{ padding: 16, color: 'red' }}>{error}</Text>;
 
   return (
-    <View style={{ flex: 1, padding: 16 }}>
+    <SafeScreen style={{ flex: 1, padding: 16 }}>
       <TouchableOpacity
         onPress={() => router.push('/(tabs)/compras/nueva' as any)}
         style={{
@@ -74,6 +75,6 @@ export default function ComprasScreen() {
           </View>
         )}
       />
-    </View>
+    </SafeScreen>
   );
 }

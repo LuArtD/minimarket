@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
 
 export default function InventarioLayout() {
-  return <Stack />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

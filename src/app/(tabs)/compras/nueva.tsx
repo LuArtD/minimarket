@@ -3,16 +3,10 @@ import { useProductosVM } from '@/viewmodels/useProductosVM';
 import { useProveedoresVM } from '@/viewmodels/useProveedoresVM';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Colors, Typography, Spacing, BorderRadius, shadows } from '@/theme';
+import { SafeScreen } from '@/components/SafeScreen';
 
 interface CompraLinea {
   producto_id: number;
@@ -33,346 +27,124 @@ export default function NuevaCompraScreen() {
   const [observaciones, setObservaciones] = useState('');
   const [lineas, setLineas] = useState<CompraLinea[]>([]);
 
-  useEffect(() => {
-    fetchProductos();
-    fetchProveedores();
-  }, []);
+  useEffect(() => { fetchProductos(); fetchProveedores(); }, []);
 
-  const productosFiltrados = productos.filter(
-    (item) =>
-      item.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&
-      item.activo === 1
-  );
+  const productosFiltrados = productos.filter((item) => item.nombre.toLowerCase().includes(busqueda.toLowerCase()) && item.activo === 1);
 
-  const totalCompra = useMemo(
-    () =>
-      lineas.reduce((sum, item) => {
-        const cantidad = parseInt(item.cantidad, 10) || 0;
-        const precio = parseFloat(item.precio_costo) || 0;
-        return sum + cantidad * precio;
-      }, 0),
-    [lineas]
-  );
+  const totalCompra = useMemo(() => lineas.reduce((sum, item) => { const c = parseInt(item.cantidad, 10) || 0; const p = parseFloat(item.precio_costo) || 0; return sum + c * p; }, 0), [lineas]);
 
   function agregarAlPedido(productoId: number, nombre: string) {
     setLineas((prev) => {
       const existente = prev.find((item) => item.producto_id === productoId);
-      if (existente) {
-        return prev.map((item) =>
-          item.producto_id === productoId
-            ? { ...item, cantidad: String((parseInt(item.cantidad, 10) || 0) + 1) }
-            : item
-        );
-      }
-
+      if (existente) return prev.map((item) => item.producto_id === productoId ? { ...item, cantidad: String((parseInt(item.cantidad, 10) || 0) + 1) } : item);
       return [...prev, { producto_id: productoId, nombre, cantidad: '1', precio_costo: '0' }];
     });
   }
 
-  function cambiarCantidad(producto_id: number, value: string) {
-    const sanitized = value.replace(/[^0-9]/g, '');
-    setLineas((prev) =>
-      prev.map((item) =>
-        item.producto_id === producto_id
-          ? { ...item, cantidad: sanitized }
-          : item
-      )
-    );
-  }
-
-  function cambiarPrecio(producto_id: number, value: string) {
-    let normalized = value.replace(',', '.').replace(/[^0-9.]/g, '');
-    const parts = normalized.split('.');
-    if (parts.length > 2) {
-      normalized = `${parts[0]}.${parts.slice(1).join('')}`;
-    }
-    if (normalized === '.') {
-      normalized = '0.';
-    }
-    setLineas((prev) =>
-      prev.map((item) =>
-        item.producto_id === producto_id
-          ? { ...item, precio_costo: normalized }
-          : item
-      )
-    );
-  }
+  function cambiarCantidad(producto_id: number, value: string) { setLineas((prev) => prev.map((item) => item.producto_id === producto_id ? { ...item, cantidad: value.replace(/[^0-9]/g, '') } : item)); }
+  function cambiarPrecio(producto_id: number, value: string) { let n = value.replace(',', '.').replace(/[^0-9.]/g, ''); const parts = n.split('.'); if (parts.length > 2) n = `${parts[0]}.${parts.slice(1).join('')}`; if (n === '.') n = '0.'; setLineas((prev) => prev.map((item) => item.producto_id === producto_id ? { ...item, precio_costo: n } : item)); }
 
   async function confirmarCompra() {
-    if (!proveedorId) {
-      Alert.alert('Proveedor requerido', 'Seleccioná un proveedor antes de guardar.');
-      return;
-    }
-
-    if (lineas.length === 0) {
-      Alert.alert('Compra vacía', 'Agregá al menos un producto al pedido.');
-      return;
-    }
-
-    const invalid = lineas.find((item) => {
-      const cantidad = parseInt(item.cantidad, 10) || 0;
-      const precio = parseFloat(item.precio_costo) || 0;
-      return cantidad <= 0 || precio <= 0;
-    });
-    if (invalid) {
-      Alert.alert(
-        'Datos incompletos',
-        'Cada línea debe tener cantidad y precio de costo válidos.'
-      );
-      return;
-    }
-
-    const detalles = lineas.map((item) => ({
-      compra_id: 0,
-      producto_id: item.producto_id,
-      cantidad: parseInt(item.cantidad, 10) || 0,
-      precio_costo: parseFloat(item.precio_costo) || 0,
-    }));
-
+    if (!proveedorId) { Alert.alert('Proveedor requerido', 'Seleccioná un proveedor antes de guardar.'); return; }
+    if (lineas.length === 0) { Alert.alert('Compra vacía', 'Agregá al menos un producto al pedido.'); return; }
+    const invalid = lineas.find((item) => { const c = parseInt(item.cantidad, 10) || 0; const p = parseFloat(item.precio_costo) || 0; return c <= 0 || p <= 0; });
+    if (invalid) { Alert.alert('Datos incompletos', 'Cada línea debe tener cantidad y precio de costo válidos.'); return; }
+    const detalles = lineas.map((item) => ({ compra_id: 0, producto_id: item.producto_id, cantidad: parseInt(item.cantidad, 10) || 0, precio_costo: parseFloat(item.precio_costo) || 0 }));
     try {
-      const compraId = await createConDetalles(
-        {
-          proveedor_id: proveedorId,
-          nro_factura: nroFactura || null,
-          observaciones: observaciones || null,
-        },
-        detalles
-      );
-
-      Alert.alert(
-        'Compra registrada',
-        `Compra #${compraId} registrada por $${totalCompra.toFixed(2)}`,
-        [{ text: 'OK', onPress: () => router.push('/(tabs)/compras' as any) }]
-      );
-
-      setProveedorId(null);
-      setNroFactura('');
-      setObservaciones('');
-      setLineas([]);
-      setBusqueda('');
-    } catch (error) {
-      Alert.alert('Error', error instanceof Error ? error.message : 'No se pudo registrar la compra.');
-    }
+      const compraId = await createConDetalles({ proveedor_id: proveedorId, nro_factura: nroFactura || null, observaciones: observaciones || null }, detalles);
+      await fetchProductos();
+      Alert.alert('Compra registrada', `Compra #${compraId} registrada por $${totalCompra.toFixed(2)}`, [{ text: 'OK', onPress: () => router.push('/(tabs)/compras' as any) }]);
+      setProveedorId(null); setNroFactura(''); setObservaciones(''); setLineas([]); setBusqueda('');
+    } catch (e) { Alert.alert('Error', e instanceof Error ? e.message : 'No se pudo registrar la compra.'); }
   }
 
-  if (loadingProductos || loadingProveedores || loadingCompra) {
-    return <ActivityIndicator style={{ flex: 1 }} size="large" />;
-  }
+  if (loadingProductos || loadingProveedores || loadingCompra) return <ActivityIndicator style={{ flex: 1, backgroundColor: Colors.background }} size="large" color={Colors.primary} />;
 
   return (
-    <FlatList
-      data={busqueda.trim() ? productosFiltrados : []}
-      keyExtractor={(item) => `prod-${item.id}`}
-      contentContainerStyle={{ padding: 16, paddingBottom: 32, backgroundColor: '#fff' }}
-      ListHeaderComponent={
-        <>
-          <Text style={{ fontWeight: 'bold', marginBottom: 8 }}>Proveedor</Text>
-          <View style={{ minHeight: 56, marginBottom: 16 }}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ alignItems: 'center', paddingVertical: 4 }}
-              style={{ minHeight: 56 }}
-            >
-              {proveedores.length === 0 ? (
-                <View
-                  style={{
-                    padding: 10,
-                    borderRadius: 10,
-                    backgroundColor: '#f8fafc',
-                    borderWidth: 1,
-                    borderColor: '#cfe8ff',
-                  }}
-                >
-                  <Text style={{ color: '#0f172a' }}>
-                    No hay proveedores. Cargá uno desde Más → Proveedores.
-                  </Text>
-                </View>
-              ) : (
-                proveedores.map((proveedor, index) => (
-                  <TouchableOpacity
-                    key={proveedor.id}
-                    onPress={() => setProveedorId(proveedor.id)}
-                    style={{
-                      backgroundColor: proveedorId === proveedor.id ? '#2563eb' : '#f1f5f9',
-                      paddingVertical: 10,
-                      paddingHorizontal: 14,
-                      borderRadius: 10,
-                      marginRight: index < proveedores.length - 1 ? 8 : 0,
-                    }}
-                  >
-                    <Text style={{ color: proveedorId === proveedor.id ? '#fff' : '#111' }}>
-                      {proveedor.nombre}
-                    </Text>
-                  </TouchableOpacity>
-                ))
-              )}
-            </ScrollView>
-          </View>
-
-          <Text style={{ fontWeight: 'bold', marginBottom: 8 }}>Buscar producto</Text>
-          <TextInput
-            placeholder="Buscar producto..."
-            value={busqueda}
-            onChangeText={setBusqueda}
-            style={{
-              borderWidth: 1,
-              borderColor: '#ccc',
-              padding: 10,
-              borderRadius: 8,
-              marginBottom: 12,
-            }}
-          />
-          <Text style={{ fontWeight: 'bold', marginBottom: 8 }}>
-            {busqueda.trim() ? 'Productos encontrados' : 'Ingresá texto para buscar productos'}
-          </Text>
-        </>
-      }
-      renderItem={({ item }) => (
-        <TouchableOpacity
-          onPress={() => agregarAlPedido(item.id, item.nombre)}
-          style={{
-            padding: 12,
-            borderBottomWidth: 1,
-            borderColor: '#e2e8f0',
-            backgroundColor: '#fff',
-          }}
-        >
-          <Text style={{ fontWeight: 'bold' }}>{item.nombre}</Text>
-          <Text style={{ color: '#555', fontSize: 12 }}>
-            Stock actual: {item.stock_actual}
-          </Text>
-        </TouchableOpacity>
-      )}
-      ListEmptyComponent={
-        <Text style={{ color: '#999' }}>
-          {busqueda.trim() ? 'No hay productos disponibles.' : 'Aún no hay búsqueda activa.'}
-        </Text>
-      }
-      ListFooterComponent={
-        <>
-          <Text style={{ fontWeight: 'bold', marginVertical: 12 }}>Detalles de la compra</Text>
-          {lineas.length === 0 ? (
-            <Text style={{ color: '#999', marginBottom: 16 }}>No hay productos en la compra.</Text>
-          ) : (
-            <View style={{ marginBottom: 16 }}>
-              {lineas.map((item) => (
-                <View
-                  key={item.producto_id}
-                  style={{
-                    padding: 12,
-                    borderRadius: 10,
-                    backgroundColor: '#f8fafc',
-                    marginBottom: 10,
-                  }}
-                >
-                  <Text style={{ fontWeight: 'bold', marginBottom: 4 }}>{item.nombre}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                    <TouchableOpacity
-                      onPress={() => cambiarCantidad(item.producto_id, String((parseInt(item.cantidad, 10) || 0) - 1))}
-                      style={{ padding: 6, marginRight: 8 }}
-                    >
-                      <Text style={{ fontSize: 20 }}>−</Text>
-                    </TouchableOpacity>
-                    <TextInput
-                      keyboardType="numeric"
-                      placeholder="Cant"
-                      value={item.cantidad}
-                      onChangeText={(value) => cambiarCantidad(item.producto_id, value)}
-                      style={{
-                        minWidth: 56,
-                        textAlign: 'center',
-                        marginRight: 8,
-                        borderWidth: 1,
-                        borderColor: '#ccc',
-                        borderRadius: 8,
-                        padding: 6,
-                      }}
-                    />
-                    <TouchableOpacity
-                      onPress={() => cambiarCantidad(item.producto_id, String((parseInt(item.cantidad, 10) || 0) + 1))}
-                      style={{ padding: 6, marginRight: 8 }}
-                    >
-                      <Text style={{ fontSize: 20 }}>+</Text>
-                    </TouchableOpacity>
-                    <TextInput
-                      keyboardType="decimal-pad"
-                      placeholder="Costo unitario"
-                      value={item.precio_costo}
-                      onChangeText={(value) => cambiarPrecio(item.producto_id, value)}
-                      style={{
-                        flex: 1,
-                        borderWidth: 1,
-                        borderColor: '#ccc',
-                        borderRadius: 8,
-                        padding: 8,
-                      }}
-                    />
-                  </View>
-                  <Text style={{ color: '#374151' }}>
-                    Subtotal: ${(
-                      (parseInt(item.cantidad, 10) || 0) *
-                      (parseFloat(item.precio_costo) || 0)
-                    ).toFixed(2)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <TextInput
-            placeholder="Nro. factura (opcional)"
-            value={nroFactura}
-            onChangeText={setNroFactura}
-            style={{
-              borderWidth: 1,
-              borderColor: '#ccc',
-              padding: 10,
-              borderRadius: 8,
-              marginBottom: 12,
-            }}
-          />
-          <TextInput
-            placeholder="Observaciones (opcional)"
-            value={observaciones}
-            onChangeText={setObservaciones}
-            multiline
-            style={{
-              borderWidth: 1,
-              borderColor: '#ccc',
-              padding: 10,
-              borderRadius: 8,
-              minHeight: 80,
-              marginBottom: 16,
-            }}
-          />
-
-          <View style={{ marginBottom: 16 }}>
-            <Text style={{ fontSize: 16, fontWeight: 'bold' }}>
-              Total: ${totalCompra.toFixed(2)}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            onPress={confirmarCompra}
-            disabled={loadingCompra || lineas.length === 0}
-            style={{
-              backgroundColor: lineas.length === 0 ? '#9ca3af' : '#16a34a',
-              padding: 14,
-              borderRadius: 10,
-              alignItems: 'center',
-            }}
-          >
-            {loadingCompra ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={{ color: '#fff', fontWeight: 'bold' }}>Registrar compra</Text>
+    <SafeScreen>
+      <FlatList data={busqueda.trim() ? productosFiltrados : []} keyExtractor={(item) => `prod-${item.id}`} contentContainerStyle={styles.contentContainer}
+      ListHeaderComponent={<>
+        <Text style={styles.sectionLabel}>Proveedor</Text>
+        <View style={styles.proveedorContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.proveedorScroll}>
+            {proveedores.length === 0 ? (<View style={styles.proveedorEmpty}><Text style={styles.proveedorEmptyText}>No hay proveedores. Cargá uno desde Más → Proveedores.</Text></View>) : (
+              proveedores.map((proveedor, index) => (<TouchableOpacity key={proveedor.id} onPress={() => setProveedorId(proveedor.id)} style={[styles.proveedorChip, proveedorId === proveedor.id && styles.proveedorChipActive, index < proveedores.length - 1 && { marginRight: Spacing.sm }]}><Text style={[styles.proveedorChipText, proveedorId === proveedor.id && styles.proveedorChipTextActive]}>{proveedor.nombre}</Text></TouchableOpacity>))
             )}
-          </TouchableOpacity>
+          </ScrollView>
+        </View>
 
-          {error ? <Text style={{ color: 'red', marginTop: 12 }}>{error}</Text> : null}
-        </>
-      }
+        <Text style={styles.sectionLabel}>Buscar producto</Text>
+        <View style={styles.searchContainer}>
+          <MaterialIcons name="search" size={22} color={Colors.onSurfaceVariant} style={styles.searchIcon} />
+          <TextInput placeholder="Buscar producto..." value={busqueda} onChangeText={setBusqueda} style={styles.searchInput} placeholderTextColor={Colors.textMuted} />
+        </View>
+        <Text style={styles.searchResultLabel}>{busqueda.trim() ? 'Productos encontrados' : 'Ingresá texto para buscar productos'}</Text>
+      </>}
+      renderItem={({ item }) => (<TouchableOpacity onPress={() => agregarAlPedido(item.id, item.nombre)} style={styles.productCard}><Text style={styles.productName}>{item.nombre}</Text><Text style={styles.productStock}>Stock actual: {item.stock_actual}</Text></TouchableOpacity>)}
+      ListEmptyComponent={<Text style={styles.emptyText}>{busqueda.trim() ? 'No hay productos disponibles.' : 'Aún no hay búsqueda activa.'}</Text>}
+      ListFooterComponent={<>
+        <Text style={styles.sectionLabel}>Detalles de la compra</Text>
+        {lineas.length === 0 ? (<Text style={styles.emptyText}>No hay productos en la compra.</Text>) : (
+          <View style={styles.lineasContainer}>{lineas.map((item) => (<View key={item.producto_id} style={styles.lineaCard}>
+            <Text style={styles.lineaNombre}>{item.nombre}</Text>
+            <View style={styles.lineaControls}>
+              <TouchableOpacity onPress={() => cambiarCantidad(item.producto_id, String((parseInt(item.cantidad, 10) || 0) - 1))} style={styles.qtyBtn}><MaterialIcons name="remove" size={20} color={Colors.primary} /></TouchableOpacity>
+              <TextInput keyboardType="numeric" placeholder="Cant" value={item.cantidad} onChangeText={(v) => cambiarCantidad(item.producto_id, v)} style={styles.qtyInput} placeholderTextColor={Colors.textMuted} />
+              <TouchableOpacity onPress={() => cambiarCantidad(item.producto_id, String((parseInt(item.cantidad, 10) || 0) + 1))} style={styles.qtyBtn}><MaterialIcons name="add" size={20} color={Colors.primary} /></TouchableOpacity>
+              <TextInput keyboardType="decimal-pad" placeholder="Costo unitario" value={item.precio_costo} onChangeText={(v) => cambiarPrecio(item.producto_id, v)} style={styles.precioInput} placeholderTextColor={Colors.textMuted} />
+            </View>
+            <Text style={styles.lineaSubtotal}>Subtotal: ${((parseInt(item.cantidad, 10) || 0) * (parseFloat(item.precio_costo) || 0)).toFixed(2)}</Text>
+          </View>))}</View>
+        )}
+
+        <TextInput placeholder="Nro. factura (opcional)" value={nroFactura} onChangeText={setNroFactura} style={styles.input} placeholderTextColor={Colors.textMuted} />
+        <TextInput placeholder="Observaciones (opcional)" value={observaciones} onChangeText={setObservaciones} multiline style={[styles.input, styles.inputMultiline]} placeholderTextColor={Colors.textMuted} />
+
+        <View style={styles.totalContainer}><Text style={styles.totalText}>Total: ${totalCompra.toFixed(2)}</Text></View>
+
+        <TouchableOpacity onPress={confirmarCompra} disabled={loadingCompra || lineas.length === 0} style={[styles.confirmBtn, lineas.length === 0 && styles.confirmBtnDisabled]}>
+          {loadingCompra ? <ActivityIndicator color={Colors.onSecondary} /> : (<><MaterialIcons name="check-circle" size={22} color={Colors.onSecondary} /><Text style={styles.confirmBtnText}>Registrar compra</Text></>)}
+        </TouchableOpacity>
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      </>}
     />
+    </SafeScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  contentContainer: { padding: Spacing.lg, paddingBottom: Spacing.xxl, backgroundColor: Colors.background },
+  sectionLabel: { ...Typography.bodyLg, fontWeight: '700', color: Colors.textPrimary, marginBottom: Spacing.sm },
+  proveedorContainer: { minHeight: 56, marginBottom: Spacing.lg },
+  proveedorScroll: { alignItems: 'center', paddingVertical: Spacing.xs },
+  proveedorEmpty: { padding: Spacing.md, borderRadius: BorderRadius.lg, backgroundColor: Colors.cardBg, borderWidth: 1, borderColor: Colors.primaryLight },
+  proveedorEmptyText: { ...Typography.bodyMd, color: Colors.textPrimary },
+  proveedorChip: { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md, borderRadius: BorderRadius.full, backgroundColor: Colors.cardBg, borderWidth: 1, borderColor: Colors.borderSubtle },
+  proveedorChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  proveedorChipText: { ...Typography.buttonSm, color: Colors.textPrimary },
+  proveedorChipTextActive: { color: Colors.onPrimary },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.cardBg, borderRadius: BorderRadius.xl, paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, marginBottom: Spacing.sm, borderWidth: 1, borderColor: Colors.borderSubtle },
+  searchIcon: { marginRight: Spacing.sm },
+  searchInput: { flex: 1, fontSize: 16, color: Colors.textPrimary, padding: 0 },
+  searchResultLabel: { ...Typography.bodySm, fontWeight: '600', color: Colors.textSecondary, marginBottom: Spacing.sm },
+  productCard: { padding: Spacing.lg, borderRadius: BorderRadius.xl, backgroundColor: Colors.white, marginBottom: Spacing.sm, borderWidth: 1, borderColor: Colors.borderSubtle, ...shadows.card },
+  productName: { ...Typography.bodyLg, fontWeight: '600', color: Colors.textPrimary },
+  productStock: { ...Typography.bodySm, color: Colors.textSecondary, marginTop: Spacing.xs },
+  emptyText: { color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.lg, fontSize: 14 },
+  lineasContainer: { marginBottom: Spacing.lg },
+  lineaCard: { padding: Spacing.lg, borderRadius: BorderRadius.xl, backgroundColor: Colors.cardBg, marginBottom: Spacing.cardGap, borderWidth: 1, borderColor: Colors.borderSubtle },
+  lineaNombre: { ...Typography.bodyLg, fontWeight: '600', color: Colors.textPrimary, marginBottom: Spacing.sm },
+  lineaControls: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm },
+  qtyBtn: { width: 36, height: 36, borderRadius: BorderRadius.full, backgroundColor: Colors.surfaceContainer, justifyContent: 'center', alignItems: 'center', marginRight: Spacing.sm },
+  qtyInput: { minWidth: 56, textAlign: 'center', marginRight: Spacing.sm, borderWidth: 1, borderColor: Colors.borderSubtle, borderRadius: BorderRadius.full, padding: Spacing.sm, fontSize: 16, color: Colors.textPrimary, backgroundColor: Colors.white },
+  precioInput: { flex: 1, borderWidth: 1, borderColor: Colors.borderSubtle, borderRadius: BorderRadius.lg, padding: Spacing.sm, fontSize: 16, color: Colors.textPrimary, backgroundColor: Colors.white },
+  lineaSubtotal: { ...Typography.bodyMd, fontWeight: '600', color: Colors.textPrimary },
+  input: { borderWidth: 1, borderColor: Colors.borderSubtle, borderRadius: BorderRadius.lg, padding: Spacing.md, fontSize: 16, color: Colors.textPrimary, backgroundColor: Colors.cardBg, marginBottom: Spacing.md },
+  inputMultiline: { minHeight: 80, textAlignVertical: 'top' },
+  totalContainer: { marginBottom: Spacing.lg },
+  totalText: { ...Typography.headlineSm, fontWeight: '700', color: Colors.textPrimary },
+  confirmBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, backgroundColor: Colors.secondary, paddingVertical: Spacing.lg, borderRadius: BorderRadius.xl, ...shadows.card },
+  confirmBtnDisabled: { opacity: 0.6 },
+  confirmBtnText: { ...Typography.button, color: Colors.onSecondary, fontWeight: '600' },
+  errorText: { color: Colors.danger, marginTop: Spacing.md, textAlign: 'center' },
+});

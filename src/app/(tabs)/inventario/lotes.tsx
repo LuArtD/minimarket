@@ -10,6 +10,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { SafeScreen } from '@/components/SafeScreen';
 
 export default function LotesScreen() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function LotesScreen() {
   if (error) return <Text style={{ padding: 16, color: 'red' }}>{error}</Text>;
 
   return (
-    <View style={{ flex: 1, padding: 16 }}>
+    <SafeScreen style={{ flex: 1, padding: 16 }}>
 
       {/* Selector de producto */}
       <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Seleccioná un producto</Text>
@@ -150,6 +151,6 @@ export default function LotesScreen() {
         </Text>
       )}
 
-    </View>
+    </SafeScreen>
   );
 }

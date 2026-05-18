@@ -1,5 +1,5 @@
 import { executeSql, fetchAll, fetchOne } from "@/db/database";
-import { HistorialMargen } from "@/models/HistorialMargen";
+import { HistorialMargen, HistorialMargenView } from "@/models/HistorialMargen";
 import { LoteDisponible } from "@/models/LoteDisponible";
 import { ActualizarMargen, NuevoProducto, Producto } from "@/models/Producto";
 
@@ -106,5 +106,120 @@ export async function getHistoricoMargen(productoId: number): Promise<HistorialM
     return await fetchAll<HistorialMargen>(`SELECT * FROM v_historial_margenes WHERE producto_id = ? ORDER BY fecha DESC;`, [productoId]);
   } catch (error) {
     throw new Error(`No se pudo cargar el historial de margen para producto ${productoId}: ${error}`);
+  }
+}
+
+export async function getAllHistorialMargenes(): Promise<HistorialMargenView[]> {
+  try {
+    return await fetchAll<HistorialMargenView>(`SELECT * FROM v_historial_margenes ORDER BY fecha DESC;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el historial de márgenes: ${error}`);
+  }
+}
+
+export interface KpiMargenProducto {
+  producto_id: number;
+  producto: string;
+  categoria: string;
+  num_ventas: number;
+  unidades_vendidas: number;
+  ingresos_total: number;
+  costo_total: number;
+  ganancia_bruta: number;
+  margen_pct: number;
+}
+
+export async function getKpiMargenProducto(): Promise<KpiMargenProducto[]> {
+  try {
+    return await fetchAll<KpiMargenProducto>(`SELECT * FROM v_kpi_margen_producto ORDER BY ganancia_bruta DESC;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el KPI de márgenes: ${error}`);
+  }
+}
+
+export interface TopProducto {
+  producto: string;
+  categoria: string;
+  unidades_vendidas: number;
+  ingresos: number;
+  costos: number;
+  ganancia_bruta: number;
+}
+
+export async function getTop10MasVendidos(): Promise<TopProducto[]> {
+  try {
+    return await fetchAll<TopProducto>(`SELECT * FROM v_top10_mas_vendidos;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el top de más vendidos: ${error}`);
+  }
+}
+
+export interface ProductoSinVentas {
+  producto: string;
+  categoria: string;
+  stock_actual: number;
+  precio_venta: number;
+  valor_inventario: number;
+}
+
+export async function getTop10MenosVendidos(): Promise<{
+  producto: string;
+  categoria: string;
+  unidades_vendidas: number;
+  stock_actual: number;
+}[]> {
+  try {
+    return await fetchAll<{
+      producto: string;
+      categoria: string;
+      unidades_vendidas: number;
+      stock_actual: number;
+    }>(`SELECT * FROM v_top10_menos_vendidos;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el top de menos vendidos: ${error}`);
+  }
+}
+
+export async function getProductosSinVentas(): Promise<ProductoSinVentas[]> {
+  try {
+    return await fetchAll<ProductoSinVentas>(`SELECT * FROM v_productos_sin_ventas;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar productos sin ventas: ${error}`);
+  }
+}
+
+export interface ValorInventarioItem {
+  producto: string;
+  categoria: string;
+  stock_actual: number;
+  costo_promedio: number;
+  precio_venta: number;
+  valor_a_costo: number;
+  valor_a_venta: number;
+  ganancia_potencial: number;
+}
+
+export async function getValorInventario(): Promise<ValorInventarioItem[]> {
+  try {
+    return await fetchAll<ValorInventarioItem>(`SELECT * FROM v_valor_inventario ORDER BY valor_a_costo DESC;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el valor del inventario: ${error}`);
+  }
+}
+
+export interface CapitalInmovilizado {
+  producto: string;
+  categoria: string;
+  lotes_activos: number;
+  unidades_sin_vender: number;
+  capital_inmovilizado: number;
+  valor_potencial_venta: number;
+}
+
+export async function getCapitalInmovilizado(): Promise<CapitalInmovilizado[]> {
+  try {
+    return await fetchAll<CapitalInmovilizado>(`SELECT * FROM v_capital_inmovilizado ORDER BY capital_inmovilizado DESC;`);
+  } catch (error) {
+    throw new Error(`No se pudo cargar el capital inmovilizado: ${error}`);
   }
 }

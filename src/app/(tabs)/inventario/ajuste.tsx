@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeScreen } from '@/components/SafeScreen';
 
 type TipoAjuste = 'entrada' | 'salida';
 
@@ -81,7 +82,8 @@ export default function AjusteInventarioScreen() {
   if (loading && ajustes.length === 0) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
 
   return (
-    <ScrollView style={{ flex: 1, padding: 16 }}>
+    <SafeScreen>
+      <ScrollView style={{ flex: 1, padding: 16 }}>
 
       {/* Selector de producto */}
       <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Producto</Text>
@@ -220,5 +222,6 @@ export default function AjusteInventarioScreen() {
       )}
 
     </ScrollView>
+    </SafeScreen>
   );
 }
