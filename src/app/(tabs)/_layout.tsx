@@ -42,7 +42,7 @@ export default function TabsLayout() {
         popToTopOnBlur: true,
       }}
     >
-      <Tabs.Screen name="dashboard" options={{ title: 'Inicio', tabBarIcon: ({ focused }) => <TabIcon focused={focused} name="home" /> }} />
+      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: ({ focused }) => <TabIcon focused={focused} name="home" /> }} />
       <Tabs.Screen name="nueva-venta" options={{ title: 'Vender', tabBarIcon: ({ focused }) => <TabIcon focused={focused} name="point-of-sale" /> }} />
       <Tabs.Screen name="inventario" options={{ title: 'Inventario', tabBarIcon: ({ focused }) => <TabIcon focused={focused} name="inventory" /> }} />
       <Tabs.Screen name="compras" options={{ title: 'Compras', tabBarIcon: ({ focused }) => <TabIcon focused={focused} name="shopping-cart" /> }} />

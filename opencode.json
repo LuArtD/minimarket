@@ -6,8 +6,16 @@
       "url": "https://stitch.googleapis.com/mcp",
       "enabled": true,
       "headers": {
-        "X-Goog-Api-Key": "${STITCH_API_KEY}"
+        "X-Goog-Api-Key": ""
       }
+    }
+  },
+  "agent": {
+    "build": {
+      "model": "opencode/qwen3.6-plus-free"
+    },
+    "plan": {
+      "model": "opencode/qwen3.6-plus-free"
     }
   }
 }

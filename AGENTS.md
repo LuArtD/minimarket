@@ -15,9 +15,11 @@ Build ALL logic. Developer handles UI only.
 - Zustand (state management) → https://zustand.docs.pmnd.rs/getting-started/introduction
 - MVVM pattern (strict)
 
-## File Extension Rules
-- `.ts`  → models, viewmodels, services, queries, db (no JSX)
-- `.tsx` → screens, layouts and components only (JSX)
+## File Extension Rules (STRICT — no exceptions)
+- `.tsx` → SOLO interfaz gráfica: screens, layouts, componentes UI, theme (cualquier archivo con JSX/React components)
+- `.ts`  → SOLO lógica pura: models (interfaces), viewmodels (Zustand stores), services, queries, database (NUNCA usar JSX)
+
+Regla de oro: si el archivo exporta un componente React o contiene JSX → `.tsx`. Si solo exporta tipos, funciones, clases o stores → `.ts`.
 
 ## Project Structure
 ```

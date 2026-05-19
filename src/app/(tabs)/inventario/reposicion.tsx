@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
+    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
 import { SafeScreen } from '@/components/SafeScreen';
+import { BorderRadius, Colors, Spacing } from '@/theme';
 
 export default function ReposicionScreen() {
   const router = useRouter();
@@ -25,52 +27,39 @@ export default function ReposicionScreen() {
     item.categoria?.toLowerCase().includes(busqueda.toLowerCase())
   );
 
-  if (loading) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
-  if (error) return <Text style={{ padding: 16, color: 'red' }}>{error}</Text>;
+  if (loading) return <ActivityIndicator style={styles.loading} size="large" />;
+  if (error) return <Text style={styles.errorText}>{error}</Text>;
 
   return (
-    <SafeScreen style={{ flex: 1, padding: 16 }}>
+    <SafeScreen style={styles.container}>
       <TextInput
         placeholder="Buscar producto o categoría..."
         value={busqueda}
         onChangeText={setBusqueda}
-        style={{
-          borderWidth: 1,
-          borderColor: '#ccc',
-          padding: 10,
-          borderRadius: 8,
-          marginBottom: 12,
-        }}
+        style={styles.searchInput}
       />
 
       <FlatList
         data={productosFiltrados}
         keyExtractor={(item: any) => `reposicion-${item.id}`}
         ListEmptyComponent={
-          <Text style={{ color: '#999', textAlign: 'center', marginTop: 24 }}>
+          <Text style={styles.emptyText}>
             No hay productos que necesiten reposición.
           </Text>
         }
         renderItem={({ item }: any) => (
           <TouchableOpacity
             onPress={() => router.push(`/(tabs)/inventario/${item.id}` as any)}
-            style={{
-              padding: 14,
-              borderRadius: 10,
-              backgroundColor: '#f8fafc',
-              marginBottom: 10,
-              borderWidth: 1,
-              borderColor: '#e2e8f0',
-            }}
+            style={styles.card}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Text style={{ fontWeight: 'bold', fontSize: 16 }}>{item.producto}</Text>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: '#6b7280', fontSize: 12 }}>{item.categoria}</Text>
-                <Text style={{ color: '#dc2626', fontWeight: 'bold' }}>Faltante: {item.faltante}</Text>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardTitle}>{item.producto}</Text>
+              <View style={styles.cardHeaderRight}>
+                <Text style={styles.cardCategoria}>{item.categoria}</Text>
+                <Text style={styles.cardFaltante}>Faltante: {item.faltante}</Text>
               </View>
             </View>
-            <Text style={{ color: '#4b5563', fontSize: 13 }}>
+            <Text style={styles.cardStock}>
               Stock actual: {item.stock_actual} · Mínimo: {item.stock_minimo}
             </Text>
           </TouchableOpacity>
@@ -79,3 +68,61 @@ export default function ReposicionScreen() {
     </SafeScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: Spacing.lg,
+  },
+  loading: {
+    flex: 1,
+  },
+  errorText: {
+    padding: Spacing.lg,
+    color: Colors.danger,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+  },
+  emptyText: {
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: Spacing.xxl,
+  },
+  card: {
+    padding: Spacing.lg - 2,
+    borderRadius: BorderRadius.lg,
+    backgroundColor: Colors.cardBg,
+    marginBottom: Spacing.sm,
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.xs,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  cardHeaderRight: {
+    alignItems: 'flex-end',
+  },
+  cardCategoria: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+  },
+  cardFaltante: {
+    color: Colors.danger,
+    fontWeight: 'bold',
+  },
+  cardStock: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+  },
+});

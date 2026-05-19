@@ -5,12 +5,14 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeScreen } from '@/components/SafeScreen';
+import { BorderRadius, Colors, Spacing, Typography } from '@/theme';
 
 type TipoAjuste = 'entrada' | 'salida';
 
@@ -79,14 +81,14 @@ export default function AjusteInventarioScreen() {
     }
   }
 
-  if (loading && ajustes.length === 0) return <ActivityIndicator style={{ flex: 1 }} size="large" />;
+  if (loading && ajustes.length === 0) return <ActivityIndicator style={styles.loading} size="large" />;
 
   return (
     <SafeScreen>
-      <ScrollView style={{ flex: 1, padding: 16 }}>
+      <ScrollView style={styles.container}>
 
       {/* Selector de producto */}
-      <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Producto</Text>
+      <Text style={styles.sectionTitle}>Producto</Text>
       <TextInput
         placeholder="Buscar producto..."
         value={busqueda}
@@ -94,10 +96,10 @@ export default function AjusteInventarioScreen() {
           setBusqueda(t);
           setProductoSeleccionado(null);
         }}
-        style={{ borderWidth: 1, borderColor: '#ccc', padding: 8, borderRadius: 6, marginBottom: 6 }}
+        style={styles.input}
       />
       {busqueda.length > 0 && !productoSeleccionado && (
-        <View style={{ maxHeight: 150, borderWidth: 1, borderColor: '#eee', borderRadius: 6, marginBottom: 8 }}>
+        <View style={styles.searchResults}>
           {productosFiltrados.slice(0, 8).map((item) => (
             <TouchableOpacity
               key={`sel-${item.id}`}
@@ -105,10 +107,10 @@ export default function AjusteInventarioScreen() {
                 setProductoSeleccionado(item.id);
                 setBusqueda(item.nombre);
               }}
-              style={{ padding: 10, borderBottomWidth: 1, borderColor: '#f0f0f0' }}
+              style={styles.searchResultItem}
             >
               <Text>{item.nombre}</Text>
-              <Text style={{ color: '#666', fontSize: 12 }}>Stock actual: {item.stock_actual}</Text>
+              <Text style={styles.searchResultStock}>Stock actual: {item.stock_actual}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -116,31 +118,29 @@ export default function AjusteInventarioScreen() {
 
       {/* Info del producto seleccionado */}
       {productoActual && (
-        <View style={{ backgroundColor: '#f0f9ff', padding: 10, borderRadius: 6, marginBottom: 12 }}>
-          <Text style={{ fontWeight: 'bold' }}>{productoActual.nombre}</Text>
-          <Text style={{ color: '#555' }}>Stock actual: {productoActual.stock_actual}</Text>
+        <View style={styles.productInfo}>
+          <Text style={styles.productInfoName}>{productoActual.nombre}</Text>
+          <Text style={styles.productInfoStock}>Stock actual: {productoActual.stock_actual}</Text>
         </View>
       )}
 
       {/* Tipo de ajuste */}
-      <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Tipo de ajuste</Text>
-      <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+      <Text style={styles.sectionTitle}>Tipo de ajuste</Text>
+      <View style={styles.tipoRow}>
         {(['entrada', 'salida'] as TipoAjuste[]).map((t, index) => (
           <TouchableOpacity
             key={t}
             onPress={() => setTipo(t)}
-            style={{
-              flex: 1,
-              padding: 10,
-              borderRadius: 6,
-              alignItems: 'center',
-              backgroundColor: tipo === t
-                ? t === 'entrada' ? '#16a34a' : '#dc2626'
-                : '#f3f4f6',
-              marginRight: index === 0 ? 8 : 0,
-            }}
+            style={[
+              styles.tipoButton,
+              tipo === t && (t === 'entrada' ? styles.tipoButtonEntrada : styles.tipoButtonSalida),
+              index === 0 && styles.tipoButtonFirst,
+            ]}
           >
-            <Text style={{ color: tipo === t ? '#fff' : '#333', fontWeight: 'bold' }}>
+            <Text style={[
+              styles.tipoButtonText,
+              tipo === t && styles.tipoButtonTextActive,
+            ]}>
               {t === 'entrada' ? '+ Entrada' : '− Salida'}
             </Text>
           </TouchableOpacity>
@@ -148,72 +148,59 @@ export default function AjusteInventarioScreen() {
       </View>
 
       {/* Cantidad */}
-      <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Cantidad</Text>
+      <Text style={styles.sectionTitle}>Cantidad</Text>
       <TextInput
         value={cantidad}
         onChangeText={setCantidad}
         keyboardType="decimal-pad"
         placeholder="Ej: 10"
-        style={{ borderWidth: 1, borderColor: '#ccc', padding: 8, borderRadius: 6, marginBottom: 12 }}
+        style={[styles.input, styles.inputSpacing]}
       />
 
       {/* Motivo */}
-      <Text style={{ fontWeight: 'bold', marginBottom: 6 }}>Motivo</Text>
+      <Text style={styles.sectionTitle}>Motivo</Text>
       <TextInput
         value={motivo}
         onChangeText={setMotivo}
         placeholder="Ej: conteo físico, merma, robo..."
-        style={{ borderWidth: 1, borderColor: '#ccc', padding: 8, borderRadius: 6, marginBottom: 16 }}
+        style={[styles.input, styles.inputSpacing, styles.inputMarginBottom]}
       />
 
       {/* Botón registrar */}
       <TouchableOpacity
         onPress={registrarAjuste}
         disabled={guardando}
-        style={{
-          backgroundColor: '#4f46e5',
-          padding: 14,
-          borderRadius: 8,
-          alignItems: 'center',
-          marginBottom: 24,
-        }}
+        style={styles.submitButton}
       >
         {guardando
-          ? <ActivityIndicator color="#fff" />
-          : <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>Registrar Ajuste</Text>
+          ? <ActivityIndicator color={Colors.onPrimary} />
+          : <Text style={styles.submitButtonText}>Registrar Ajuste</Text>
         }
       </TouchableOpacity>
 
       {/* Historial reciente */}
-      <Text style={{ fontWeight: 'bold', marginBottom: 8 }}>Historial reciente</Text>
+      <Text style={styles.sectionTitle}>Historial reciente</Text>
       {ajustes.length === 0 ? (
-        <Text style={{ color: '#999' }}>Sin ajustes registrados.</Text>
+        <Text style={styles.emptyText}>Sin ajustes registrados.</Text>
       ) : (
         <View>
           {ajustes.slice(0, 20).map((item: any) => (
-            <View key={`aj-${item.id}`} style={{
-              padding: 10,
-              borderBottomWidth: 1,
-              borderColor: '#eee',
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}>
-              <Text style={{
-                fontSize: 18,
-                marginRight: 8,
-                color: item.tipo === 'entrada' ? '#16a34a' : '#dc2626',
-              }}>
+            <View key={`aj-${item.id}`} style={styles.historialItem}>
+              <Text style={[
+                styles.historialIcon,
+                { color: item.tipo === 'entrada' ? Colors.secondary : Colors.danger },
+              ]}>
                 {item.tipo === 'entrada' ? '▲' : '▼'}
               </Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: 'bold' }}>{item.producto ?? item.producto_id}</Text>
-                <Text style={{ fontSize: 12, color: '#555' }}>{item.motivo}</Text>
-                <Text style={{ fontSize: 12, color: '#888' }}>{item.fecha?.substring(0, 16)}</Text>
+              <View style={styles.historialContent}>
+                <Text style={styles.historialProducto}>{item.producto ?? item.producto_id}</Text>
+                <Text style={styles.historialMotivo}>{item.motivo}</Text>
+                <Text style={styles.historialFecha}>{item.fecha?.substring(0, 16)}</Text>
               </View>
-              <Text style={{
-                fontWeight: 'bold',
-                color: item.tipo === 'entrada' ? '#16a34a' : '#dc2626',
-              }}>
+              <Text style={[
+                styles.historialCantidad,
+                { color: item.tipo === 'entrada' ? Colors.secondary : Colors.danger },
+              ]}>
                 {item.tipo === 'entrada' ? '+' : '-'}{item.cantidad}
               </Text>
             </View>
@@ -225,3 +212,126 @@ export default function AjusteInventarioScreen() {
     </SafeScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: Spacing.lg,
+  },
+  loading: {
+    flex: 1,
+  },
+  sectionTitle: {
+    fontWeight: 'bold',
+    marginBottom: Spacing.xs,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+  },
+  inputSpacing: {
+    marginBottom: Spacing.md,
+  },
+  inputMarginBottom: {
+    marginBottom: Spacing.lg,
+  },
+  searchResults: {
+    maxHeight: 150,
+    borderWidth: 1,
+    borderColor: Colors.borderSubtle,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xs,
+  },
+  searchResultItem: {
+    padding: 10,
+    borderBottomWidth: 1,
+    borderColor: Colors.borderSubtle,
+  },
+  searchResultStock: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+  },
+  productInfo: {
+    backgroundColor: Colors.primaryLight,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+  },
+  productInfoName: {
+    fontWeight: 'bold',
+  },
+  productInfoStock: {
+    color: Colors.textSecondary,
+  },
+  tipoRow: {
+    flexDirection: 'row',
+    marginBottom: Spacing.md,
+  },
+  tipoButton: {
+    flex: 1,
+    padding: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    backgroundColor: Colors.cardBg,
+  },
+  tipoButtonFirst: {
+    marginRight: Spacing.xs,
+  },
+  tipoButtonEntrada: {
+    backgroundColor: Colors.secondary,
+  },
+  tipoButtonSalida: {
+    backgroundColor: Colors.danger,
+  },
+  tipoButtonText: {
+    color: Colors.textPrimary,
+    fontWeight: 'bold',
+  },
+  tipoButtonTextActive: {
+    color: Colors.onPrimary,
+  },
+  submitButton: {
+    backgroundColor: Colors.primaryContainer,
+    padding: Spacing.lg + 2,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    marginBottom: Spacing.xxl,
+  },
+  submitButtonText: {
+    ...Typography.button,
+    color: Colors.onPrimary,
+  },
+  emptyText: {
+    color: Colors.textMuted,
+  },
+  historialItem: {
+    padding: Spacing.sm,
+    borderBottomWidth: 1,
+    borderColor: Colors.borderSubtle,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  historialIcon: {
+    fontSize: 18,
+    marginRight: Spacing.xs,
+  },
+  historialContent: {
+    flex: 1,
+  },
+  historialProducto: {
+    fontWeight: 'bold',
+  },
+  historialMotivo: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+  historialFecha: {
+    fontSize: 12,
+    color: Colors.textMuted,
+  },
+  historialCantidad: {
+    fontWeight: 'bold',
+  },
+});
